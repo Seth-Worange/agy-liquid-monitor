@@ -6,7 +6,8 @@ const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 const { pathToFileURL } = require('node:url');
 
-const { parseRawSummary, parseStepMetadata, parseGenMetadata, parseUserInputRoute, parseOrchestrationEvent } = require('../core/pb');
+const { parseRawSummary, parseStepMetadata, parseGenMetadata, parseUserInputRoute, parseOrchestrationEvent,
+  parseOrchestrationTool } = require('../core/pb');
 const { resolveModelIdentity } = require('../core/pricing');
 const { computeContextBreakdown } = require('../core/context');
 const {
@@ -396,14 +397,21 @@ function readOrchestrationEvents(dbPath, afterStep) {
   const db = openReadOnlyDb(dbPath);
   try {
     const rows = db.prepare(`WITH last_input AS (SELECT MAX(idx) AS idx FROM steps WHERE step_type = 14)
-      SELECT last_input.idx AS last_user_step, events.idx, events.step_payload
-      FROM last_input LEFT JOIN steps AS events ON last_input.idx = ? AND events.idx > last_input.idx AND events.step_type = 101
+      SELECT last_input.idx AS last_user_step, events.idx, events.step_type, events.step_payload
+      FROM last_input LEFT JOIN steps AS events ON last_input.idx = ? AND events.idx > last_input.idx AND events.step_type IN (101, 132)
       ORDER BY events.idx ASC`).all(afterStep);
     if (rows[0]?.last_user_step !== afterStep) return null;
-    return rows.flatMap((row) => {
+    const tools = new Map();
+    const events = rows.flatMap((row) => {
+      if (row.step_type === 132) {
+        const name = parseOrchestrationTool(row.step_payload);
+        if (name) tools.set(row.idx, name);
+        return [];
+      }
       const event = parseOrchestrationEvent(row.step_payload);
       return event ? [{ ...event, stepIndex: row.idx }] : [];
     });
+    return { events, tools };
   } finally {
     db.close();
   }

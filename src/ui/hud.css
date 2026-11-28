@@ -31,6 +31,7 @@
 :host([data-hud-orchestration][hidden]) { display: none; }
 
 .flow-card {
+  overflow: hidden;
   border: 1px solid var(--hud-rim);
   border-radius: 12px;
   background: var(--hud-glass);
@@ -59,7 +60,7 @@
 .flow-state { margin-inline-start: auto; color: var(--muted); font-size: 11px; text-align: end; }
 .flow-state[data-status="running"]::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-inline-end: 5px; border-radius: 50%; background: var(--cyan); vertical-align: 1px; }
 .flow-state[data-status="error"] { color: var(--amber); }
-.flow-body { border-top: 1px solid var(--edge); padding: 9px 12px; max-height: min(35vh, 310px); overflow: auto; overscroll-behavior: contain; }
+.flow-body { border-top: 1px solid var(--edge); padding: 9px 12px; max-height: min(35vh, 310px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--quiet) transparent; }
 .flow-list { margin: 0 0 0 3px; padding: 0; list-style: none; border-inline-start: 1px solid var(--edge); }
 .flow-list > li { position: relative; padding: 0 0 9px 11px; }
 .flow-list > li:last-child { padding-bottom: 0; }
@@ -84,7 +85,10 @@
 .flow-teaser, .flow-entry p { overflow-wrap: anywhere; }
 .flow-expanded-label, .flow-entry[open] .flow-teaser { display: none; }
 .flow-entry[open] .flow-expanded-label { display: inline; }
-.flow-expand { display: inline-flex; margin-inline-start: auto; }
+.flow-expand { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; }
+.flow-event > summary { flex-wrap: wrap; gap: 2px 8px; }
+.flow-open-label { color: var(--cyan); font-size: 11px; }
+.flow-event[open] .flow-open-label { display: none; }
 .flow-entry p { margin: 3px 0 0; color: var(--muted); white-space: pre-wrap; line-height: 1.55; font-size: 12px; }
 .flow-teaser { font-size: 12px; }
 .flow-overview { margin-bottom: 10px; color: var(--muted); font-size: 12px; }
@@ -92,6 +96,7 @@
 .flow-calls > summary { justify-content: space-between; }
 .flow-calls ol { margin: 4px 0; padding: 0; list-style: none; }
 .flow-calls li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 8px; padding-block: 3px; }
+.flow-calls li small { flex-basis: 100%; font: inherit; overflow-wrap: anywhere; }
 
 .status-bar {
   display: inline-flex;

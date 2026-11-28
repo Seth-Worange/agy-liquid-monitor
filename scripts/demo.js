@@ -59,7 +59,8 @@ function demoData(nowMs = Date.now()) {
     return {
       ...combineSessionWithSubagents(main, children), live: index === 0,
       orchestration,
-      orchestrationProgress: buildOrchestrationProgress(orchestration, { stepIndex: 25, status: 'Running', events: [
+      orchestrationProgress: buildOrchestrationProgress(orchestration, {
+        stepIndex: 25, status: 'Running', tools: new Map([[40, 'run_command']]), events: [
         { stepIndex: 34, kind: 'handoff', text: '检查侧栏日期切换，修复历史用量筛选。\n保留日期选择，补跑会话与模型用量的回归测试。' },
         { stepIndex: 45, kind: 'review', text: null },
         { stepIndex: 46, kind: 'report', text: '已修复日期切换。历史用量、热力图和模型统计现在使用同一范围，相关测试通过。' }

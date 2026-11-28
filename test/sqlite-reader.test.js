@@ -69,6 +69,9 @@ function buildConversationFixture(dbPath, { wal = false, inputTokens = 1000 } = 
     db.prepare('UPDATE steps SET step_type = 101, step_payload = ? WHERE idx = 1').run(fBytes(114, Buffer.concat([
       fBytes(1, '<plan>Verify the status bar</plan>'), fBytes(3, 'plan_mode_handoff')
     ])));
+    db.prepare('UPDATE steps SET step_type = 132, step_payload = ? WHERE idx = 3').run(
+      fBytes(5, fBytes(4, fBytes(2, 'run_command')))
+    );
   }
 
   const csmBuf = Buffer.concat([
@@ -183,6 +186,7 @@ test('sqlite-reader: WAL-safe read-only summaries, incremental cache, and contex
       ids: ['main-1'], currentModel: 'Orchestrator', orchestrationProgress: true
     });
     assert.equal(flow.panels[0].orchestrationProgress.entries[0].text, 'Verify the status bar');
+    assert.deepEqual(flow.panels[0].orchestrationProgress.entries[1].calls[0].tools, ['run_command']);
     const mainDb = new DatabaseSync(path.join(convDir, 'main-1.db'));
     mainDb.exec('INSERT INTO steps (idx, step_type, status) VALUES (4, 14, 3)');
     mainDb.close();

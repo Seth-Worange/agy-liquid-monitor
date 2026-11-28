@@ -103,7 +103,9 @@ function mountLiquidMonitor(api, stylesheet, geminiFont) {
             ${entry.from ? `<p class="flow-phase-meta">${model(entry.from)} → ${model(entry.to)} · ${t('接手')}</p>` : ''}
             <details class="flow-entry flow-calls" data-flow-entry="phase-${entry.to}-${entry.stepIndex}-${entry.number}">
               <summary><span>${t('{0} 次', entry.calls.length)} · ${usage(entry)}</span>${icon('chevron')}</summary>
-              <ol>${entry.calls.map((call, i) => `<li><span>${t('调用 {0}', i + 1)}</span><span>${usage(call)}</span></li>`).join('')}</ol>
+              <ol>${entry.calls.map((call, i) => `<li><span>${t('调用 {0}', i + 1)}</span><span>${usage(call)}</span>
+                ${call.tools.length ? `<small>${t('工具')} · ${views.escape(call.tools.join(' → '))}</small>` : ''}</li>`).join('')}</ol>
+              ${entry.calls.some((call) => call.tools.length) ? '' : `<p>${t('暂无可关联的工具记录。')}</p>`}
             </details>
           </li>`;
         }
@@ -114,8 +116,10 @@ function mountLiquidMonitor(api, stylesheet, geminiFont) {
         const teaser = description && description.length > 110 ? description.slice(0, 110).trimEnd() + '…' : description;
         const key = `${entry.kind}-${entry.stepIndex}`;
         return `<li data-phase="${entry.to || 'review'}"><div class="flow-heading"><strong>${name}</strong>${actions[entry.kind] ? `<span>${actions[entry.kind]}</span>` : ''}</div>
-          ${teaser ? `<details class="flow-entry" data-flow-entry="${key}"><summary><span class="flow-teaser">${views.escape(teaser)}</span><span class="flow-expanded-label">${t('收起内容')}</span><span class="flow-expand">${icon('chevron')}</span></summary>
-            <p>${views.escape(entry.text)}</p></details>` : ''}
+          ${entry.text ? `<details class="flow-entry flow-event" data-flow-entry="${key}">
+            <summary><span class="flow-teaser">${views.escape(teaser)}</span>
+              <span class="flow-expand"><span class="flow-open-label">${t('查看全文')}</span><span class="flow-expanded-label">${t('收起内容')}</span>${icon('chevron')}</span>
+            </summary><p>${views.escape(entry.text)}</p></details>` : `<p class="flow-phase-meta">${t('暂无详情记录。')}</p>`}
         </li>`;
       }).join('')}</ol>` : `<p class="note">${t('Antigravity 记录本轮模型调用或交接后，会在这里显示。')}</p>`;
     if (bar.flow.markup === html) return;

@@ -41,14 +41,14 @@ function computeOrchestration(rawCalls, selectedModel, routes = [], lastStoredSt
     if (number && model.modelKey !== 'unknown') observed.set(number, model);
     const execution = raw.executionId || raw.execution_id;
     if (execution && pair && !firstPair.has(execution)) firstPair.set(execution, pair);
-    return { execution, pair, call, model, number };
+    return { execution, pair, call, model, number, stepIndices: raw.stepIndices ?? raw.step_indices };
   });
 
   const activePair = new Map();
   const runs = new Map();
   const usage = emptyUsage();
   let latest = null;
-  for (const { execution, pair, call, model, number } of records) {
+  for (const { execution, pair, call, model, number, stepIndices } of records) {
     const prior = activePair.get(execution) || firstPair.get(execution);
     if (execution && pair && (pair.planner !== prior?.planner || pair.executor !== prior?.executor)) {
       activePair.set(execution, pair);
@@ -82,7 +82,7 @@ function computeOrchestration(rawCalls, selectedModel, routes = [], lastStoredSt
     const label = model.modelKey === 'unknown' ? null : model.displayNameWithEffort;
     const elapsed = call.ttftMs === null && call.streamingMs === null
       ? null : (call.ttftMs ?? 0) + (call.streamingMs ?? 0);
-    run.calls?.push({ role, model: label, stepIndex: call.stepIndex, tokens: call.totalTokens, durationMs: elapsed });
+    run.calls?.push({ role, model: label, stepIndex: call.stepIndex, stepIndices, tokens: call.totalTokens, durationMs: elapsed });
     if (elapsed !== null) run.durationMs = (run.durationMs ?? 0) + elapsed;
     const previous = run.timeline.at(-1);
     if (previous?.role === role && previous?.model === label) {
@@ -109,7 +109,7 @@ function computeOrchestration(rawCalls, selectedModel, routes = [], lastStoredSt
   };
 }
 
-function buildOrchestrationProgress(orchestration, { stepIndex, route, events = [], status } = {}) {
+function buildOrchestrationProgress(orchestration, { stepIndex, route, events = [], tools = new Map(), status } = {}) {
   if (!orchestration?.active) return null;
   const turn = Number.isInteger(stepIndex) && orchestration.latest?.id === `step-${stepIndex}` ? orchestration.latest : null;
   const items = events.map((event) => ({
@@ -140,7 +140,9 @@ function buildOrchestrationProgress(orchestration, { stepIndex, route, events = 
         tokens: 0, durationMs: null, calls: [] };
       entries.push(phase);
     }
-    phase.calls.push({ tokens: item.tokens, durationMs: item.durationMs });
+    const indices = Array.isArray(item.stepIndices) && item.stepIndices.length ? item.stepIndices : [item.stepIndex];
+    const toolNames = [...new Set(indices)].map((index) => tools.get(index)).filter(Boolean);
+    phase.calls.push({ tokens: item.tokens, durationMs: item.durationMs, tools: toolNames });
     phase.tokens += item.tokens;
     if (item.durationMs !== null) phase.durationMs = (phase.durationMs ?? 0) + item.durationMs;
     previousRole = to;

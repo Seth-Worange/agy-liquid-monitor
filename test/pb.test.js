@@ -43,6 +43,8 @@ test('pb: orchestration messages expose only explicit plan and report blocks', (
   assert.deepEqual(pb.parseOrchestrationEvent(event('plan_mode_handoff', '<plan><analysis>hidden</analysis></plan>')),
     { kind: 'handoff', text: null });
   assert.equal(pb.parseOrchestrationEvent(event('agent_message', '<plan>unrelated</plan>')), null);
+  const longPlan = 'Check all panels. '.repeat(100) + 'Run the final test.';
+  assert.equal(pb.parseOrchestrationEvent(event('plan_mode_handoff', `<plan>${longPlan}</plan>`)).text, longPlan);
 });
 
 test('pb: decodeFields, packed varints, Timestamp, and Duration', () => {

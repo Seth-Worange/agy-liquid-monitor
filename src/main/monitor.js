@@ -138,17 +138,17 @@ function createMonitor(dataDir = DEFAULT_DATA_DIR) {
       if (query.orchestrationProgress === true && orchestration?.active) {
         const stepIndex = database?.lastUserStep;
         const route = database?.routes.at(-1);
-        let events;
+        let details;
         if (route?.stepIndex === stepIndex && route?.executor) {
           try {
-            events = readOrchestrationEvents(path.join(dataDir, 'conversations', `${id}.db`), stepIndex);
+            details = readOrchestrationEvents(path.join(dataDir, 'conversations', `${id}.db`), stepIndex);
           } catch {
             // Older archives may lack the step payload column.
           }
         }
         orchestrationProgress = buildOrchestrationProgress(orchestration, {
-          stepIndex: events === null ? null : stepIndex, route: route?.stepIndex === stepIndex ? route : null,
-          events: events ?? [], status: mainStats.normalizedStatus
+          stepIndex: details === null ? null : stepIndex, route: route?.stepIndex === stepIndex ? route : null,
+          ...details, status: mainStats.normalizedStatus
         });
       }
       const children = (summaries.childrenByRoot.get(id) || [])

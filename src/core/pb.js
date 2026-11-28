@@ -360,9 +360,19 @@ function parseOrchestrationEvent(input) {
     const body = decodeString(fields.find((f) => f.field === 1 && f.wire === 2)?.value);
     const block = (handoff ? /<plan>([\s\S]*?)<\/plan>/i : /<report>([\s\S]*?)<\/report>/i).exec(body)?.[1];
     const excerpt = block?.trim().replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '');
-    const text = excerpt && !/<(?:analysis|thinking|system)\b/i.test(excerpt)
-      ? excerpt.length > 1600 ? excerpt.slice(0, 1600).trimEnd() + '…' : excerpt : null;
+    const text = excerpt && !/<(?:analysis|thinking|system)\b/i.test(excerpt) ? excerpt : null;
     return { kind: handoff ? 'handoff' : 'report', text: text || null };
+  } catch {
+    return null;
+  }
+}
+
+function parseOrchestrationTool(input) {
+  try {
+    // CortexStep metadata contains the tool call, whose second field is its name.
+    const nested = (buffer, field) => decodeFields(buffer).find((part) => part.field === field && part.wire === 2)?.value;
+    const name = decodeString(nested(nested(nested(input, 5), 4), 2));
+    return /^[a-z][a-z0-9_.-]{0,79}$/i.test(name) ? name : null;
   } catch {
     return null;
   }
@@ -407,5 +417,6 @@ module.exports = {
   parseStepMetadata,
   parseUserInputRoute,
   parseOrchestrationEvent,
+  parseOrchestrationTool,
   parseGenMetadata
 };
