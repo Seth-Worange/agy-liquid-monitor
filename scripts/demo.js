@@ -55,7 +55,7 @@ function demoData(nowMs = Date.now()) {
     })), 'Orchestrator', [
       { stepIndex: 5, planner: 'Gemini 4 Neon (Medium)', executor: 'Gemini 4 Hydrogen (High)' },
       { stepIndex: 25, planner: 'Gemini 4 Carbon (Medium)', executor: 'Gemini 4 Hydrogen (High)' }
-    ], 50, true) : null;
+    ], 50, true, true) : null;
     return {
       ...combineSessionWithSubagents(main, children), live: index === 0,
       orchestration,

@@ -325,5 +325,5 @@ function createMonitorViews(state, t, language) {
           : `<p class="note small-metrics">${t('此时间范围暂无会话用量。')}</p>`}</section></div></div>`;
   }
 
-  return { overview, sessionView, sessionDetail, contextDetail, agentDetail, quotaView, usageView, escape, tokens, percent, ring, contextRing, modelName };
+  return { overview, sessionView, sessionDetail, contextDetail, agentDetail, quotaView, usageView, escape, tokens, percent, duration, ring, contextRing, modelName };
 }

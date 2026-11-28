@@ -64,7 +64,7 @@ function mountLiquidMonitor(api, stylesheet, geminiFont) {
 
   function makeProgressCard() {
     const card = host({ 'data-hud-orchestration': '', 'data-agy-liquid': '', hidden: '' });
-    card.root.innerHTML = `<details class="flow-card">
+    card.root.innerHTML = `<details class="flow-card" open>
       <summary><span class="flow-title">${icon('session')}<span data-i18n="编排进度"></span></span><span class="flow-state" aria-live="polite"></span>${icon('chevron')}</summary>
       <div class="flow-body"></div>
     </details>`;
@@ -85,11 +85,28 @@ function mountLiquidMonitor(api, stylesheet, geminiFont) {
     badge.dataset.status = status;
     const roleNames = { planner: t('规划模型'), executor: t('执行模型'), unknown: t('角色未区分') };
     const model = (role) => views.modelName(progress?.roles?.[role] || roleNames[role]);
-    const actions = { handoff: t('交办'), report: t('执行回报'), switch: t('接手'), phase: t('模型调用') };
+    const actions = { handoff: t('交办'), report: t('执行回报') };
     const body = root.querySelector('.flow-body');
     const entries = progress?.entries || [];
+    const rounds = progress?.rounds;
+    const summary = rounds && [t('{0} 次规划', rounds.planner), t('{0} 次执行', rounds.executor),
+      rounds.unknown ? t('{0} 个阶段角色未区分', rounds.unknown) : ''].filter(Boolean).join(' · ');
+    const usage = (item) => [views.tokens(item.tokens) + ' Token', item.durationMs === null ? '' : views.duration(item.durationMs)]
+      .filter(Boolean).join(' · ');
     const html = entries.length ? `
+      <p class="flow-overview">${summary}</p>
       <ol class="flow-list">${entries.map((entry) => {
+        if (entry.kind === 'phase') {
+          const title = t({ planner: '规划阶段 {0}', executor: '执行阶段 {0}', unknown: '角色未区分阶段 {0}' }[entry.to], entry.number);
+          return `<li data-phase="${entry.to}">
+            <div class="flow-heading"><strong>${title}</strong><span>${views.modelName(entry.model || roleNames[entry.to])}</span></div>
+            ${entry.from ? `<p class="flow-phase-meta">${model(entry.from)} → ${model(entry.to)} · ${t('接手')}</p>` : ''}
+            <details class="flow-entry flow-calls" data-flow-entry="phase-${entry.to}-${entry.stepIndex}-${entry.number}">
+              <summary><span>${t('{0} 次', entry.calls.length)} · ${usage(entry)}</span>${icon('chevron')}</summary>
+              <ol>${entry.calls.map((call, i) => `<li><span>${t('调用 {0}', i + 1)}</span><span>${usage(call)}</span></li>`).join('')}</ol>
+            </details>
+          </li>`;
+        }
         const name = entry.from ? `${model(entry.from)} <span class="flow-arrow" aria-hidden="true">→</span> ${model(entry.to)}`
           : entry.to ? views.modelName(entry.model || roleNames[entry.to]) : t('进度复审');
         const description = entry.text?.split(/\r?\n/).map((line) => line.replace(/^\s*[#>*-]+\s*/, '').trim())
@@ -193,6 +210,7 @@ function mountLiquidMonitor(api, stylesheet, geminiFont) {
   }
 
   function placeBars() {
+    const hadProgress = [...composerBars.values()].some((bar) => bar.showProgress);
     const titlebar = document.querySelector('[class*="@container/titlebar"]');
     const actionSelector = '[data-testid="pane-titlebar-toolbar"], [data-testid="toggle-aux-sidebar"]';
     const nativeAction = titlebar?.querySelector(actionSelector) || document.querySelector(actionSelector);
@@ -251,10 +269,13 @@ function mountLiquidMonitor(api, stylesheet, geminiFont) {
         }
       }
       const selectedModel = trigger.getAttribute('aria-label')?.match(/current:\s*(.+)$/i)?.[1] || trigger.textContent?.trim();
-      bar.showProgress = Boolean(box && bar.id && /\borchestrator\b/i.test(selectedModel || ''));
+      bar.showProgress = Boolean(appearance.showOrchestrationProgress && box && bar.id && /\borchestrator\b/i.test(selectedModel || ''));
       if (bar.showProgress) {
         bar.flow ||= makeProgressCard();
         if (box.previousElementSibling !== bar.flow.el) box.before(bar.flow.el);
+      } else if (bar.flow) {
+        bar.flow.el.remove();
+        bar.flow = null;
       }
       if (bar.id) {
         focused ? active.unshift(bar.id) : active.push(bar.id);
@@ -268,7 +289,8 @@ function mountLiquidMonitor(api, stylesheet, geminiFont) {
     if (open && (!open.button.isConnected || open.bar.id !== open.id)) closePanel(false);
     reposition();
     const nextIds = [...new Set(active)].slice(0, 4);
-    if (nextIds.join(',') !== ids.join(',') || preferredModel !== model || JSON.stringify(selections) !== JSON.stringify(modelSelections)) {
+    if (hadProgress !== [...composerBars.values()].some((bar) => bar.showProgress) ||
+        nextIds.join(',') !== ids.join(',') || preferredModel !== model || JSON.stringify(selections) !== JSON.stringify(modelSelections)) {
       ids = nextIds;
       model = preferredModel;
       modelSelections = selections;
@@ -291,7 +313,7 @@ function mountLiquidMonitor(api, stylesheet, geminiFont) {
 
   function onAppearanceChange() {
     const languageChanged = portal.el.lang !== appearance.language;
-    applyAppearance();
+    placeBars();
     if (!languageChanged) return;
     paintBars();
     if (open) {

@@ -48,7 +48,9 @@ Choose **7 days**, **30 days**, or **All** to update the heatmap, model rankings
 
 ![The orchestration card opens above the composer, then expands the task passed from planner to executor](docs/images/orchestration-in-chat.gif)
 
-Select **Orchestrator** in the current chat's model menu and open **Orchestration Progress** above the composer. Follow handoffs, executor reports, and reviews in order. Open an individual handoff or report to read its recorded text. When the chat only records a model switch, the card shows which role took over.
+Select **Orchestrator** in the current chat's model menu to open **Orchestration Progress** above the composer. The timeline numbers planning and execution phases and shows handoffs, executor reports, and reviews in order. Expand a phase to see individual calls, or expand a handoff or report to read its recorded text.
+
+Run `npm run build`, then open `dist/preview.html?orchestrator=1` in a browser to try it.
 
 ### Review Orchestrator turns in the sidebar
 
@@ -72,7 +74,7 @@ The context trend marks model changes and measurements before and after compacti
 - **Context panel** shows context usage over time, compaction measurements, model changes, and estimated usage by category, including system prompts, rules, MCP tools, and messages.
 - **Subagent panel** shows status, model, and context usage for each subagent.
 - **Orchestrator** opens the latest turn in session details by default. Use the sidebar to browse recorded turns and see their planner and executor, token usage, call sequence, and model time. Conversations with multiple turns also show cumulative usage. Calls with an ambiguous role are listed separately.
-- **In-chat orchestration progress** appears above the composer when Orchestrator is selected. Expand the card to see this turn's handoffs, executor reports, and review milestones. Expand a handoff or report to read its recorded text.
+- **In-chat orchestration progress** shows numbered planning and execution phases above the composer. Expand a phase for individual calls, tokens, and model time.
 - **Plugins dashboard** shows quota, sessions, and usage history for the last 7 days, the last 30 days, or all recorded activity.
 - **Native styling** uses the host's typography and a translucent glass surface.
 
@@ -81,6 +83,8 @@ The context trend marks model changes and measurements before and after compacti
 Open **Appearance Settings** from the title bar or the top right of the dashboard. Follow Antigravity's theme or choose light, dark, pink, or green. Pink and green follow the host's brightness. The sliders adjust glass transparency (0–65%) and blur strength (0–100%) in real time. Lower blur settings preserve background detail. You can restore the defaults. The title bar and dashboard share locally saved settings.
 
 Choose **English** or **Simplified Chinese** under **Language**. The title bar, in-chat orchestration card, and sidebar share this setting. Conversation titles and recorded handoffs keep their original wording.
+
+**Show orchestration progress** is on by default. Selecting Orchestrator opens the in-chat timeline with numbered planning and execution phases. Expand a phase for individual calls, tokens, and model time. Turn the setting off to hide the card.
 
 Language, theme, and session selectors use rounded controls. Settings are stored locally and preserved when you upgrade.
 

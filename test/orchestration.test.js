@@ -12,15 +12,21 @@ const live = (executionId, model, modelDisplayName, inputTokens, plannerConfig) 
 
 test('inline orchestration prefers recorded handoffs and isolates the current turn', () => {
   const routes = [{ stepIndex: 1, planner: 1532, executor: 1525 }];
-  const calls = [1532, 1525, 1532].map((modelNum, i) => ({ modelNum, stepIndex: 2 + i * 2, inputTokens: 100 }));
-  const orchestration = computeOrchestration(calls, 'Orchestrator', routes, 7, false, true);
+  const calls = [1532, 1525, 1525, 1532, 1525].map((modelNum, i) =>
+    ({ modelNum, stepIndex: 2 + i * 2, inputTokens: 100, ttftMs: 250 }));
+  const orchestration = computeOrchestration(calls, 'Orchestrator', routes, 10, false, true);
   const progress = buildOrchestrationProgress(orchestration, { stepIndex: 1, status: 'Running',
     events: [{ kind: 'handoff', stepIndex: 3, text: 'Run the sidebar tests' }] });
   assert.equal(progress.status, 'running');
   assert.deepEqual(progress.entries.map(({ kind, from, to }) => [kind, from, to]), [
-    ['phase', undefined, 'planner'], ['handoff', 'planner', 'executor'], ['switch', 'executor', 'planner']
+    ['phase', undefined, 'planner'], ['handoff', 'planner', 'executor'], ['phase', undefined, 'executor'],
+    ['phase', 'executor', 'planner'], ['phase', 'planner', 'executor']
   ]);
   assert.equal(progress.entries[1].text, 'Run the sidebar tests');
+  assert.deepEqual(progress.rounds, { planner: 2, executor: 2, unknown: 0 });
+  assert.equal(progress.entries[2].calls.length, 2);
+  assert.equal(progress.entries[2].tokens, 200);
+  assert.equal(progress.entries[2].durationMs, 500);
   assert.deepEqual(buildOrchestrationProgress(orchestration, { stepIndex: 8 }).entries, []);
   assert.equal(buildOrchestrationProgress({ ...orchestration, active: false }, { stepIndex: 1 }), null);
 });

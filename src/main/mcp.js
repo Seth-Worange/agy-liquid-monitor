@@ -51,6 +51,7 @@ const tools = [
       properties: {
         theme: { enum: themes },
         language: { enum: ['zh-CN', 'en'] },
+        showOrchestrationProgress: { type: 'boolean' },
         opacity: { type: 'integer', minimum: 35, maximum: 100 },
         blurStrength: { type: 'integer', minimum: 0, maximum: 100 }
       }

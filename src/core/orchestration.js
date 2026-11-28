@@ -64,7 +64,8 @@ function computeOrchestration(rawCalls, selectedModel, routes = [], lastStoredSt
       const turnNumber = runs.size + 1;
       const id = route ? `step-${route.stepIndex}` : `record-${call.stepIndex ?? 'unknown'}-${turnNumber}`;
       runs.set(config, {
-        id, number: turnNumber, planner, executor, usage: emptyUsage(), timeline: [], durationMs: null
+        id, number: turnNumber, planner, executor, usage: emptyUsage(), timeline: [], durationMs: null,
+        ...(includeProgress ? { calls: [] } : {})
       });
     }
     const run = runs.get(config);
@@ -81,6 +82,7 @@ function computeOrchestration(rawCalls, selectedModel, routes = [], lastStoredSt
     const label = model.modelKey === 'unknown' ? null : model.displayNameWithEffort;
     const elapsed = call.ttftMs === null && call.streamingMs === null
       ? null : (call.ttftMs ?? 0) + (call.streamingMs ?? 0);
+    run.calls?.push({ role, model: label, stepIndex: call.stepIndex, tokens: call.totalTokens, durationMs: elapsed });
     if (elapsed !== null) run.durationMs = (run.durationMs ?? 0) + elapsed;
     const previous = run.timeline.at(-1);
     if (previous?.role === role && previous?.model === label) {
@@ -102,7 +104,7 @@ function computeOrchestration(rawCalls, selectedModel, routes = [], lastStoredSt
     active,
     runs: runs.size,
     usage,
-    latest: latest && detail(latest, includeTurns || includeProgress),
+    latest: latest && { ...detail(latest, includeTurns || includeProgress), ...(includeProgress ? { calls: latest.calls } : {}) },
     ...(includeTurns ? { turns: [...runs.values()].map((run) => detail(run, true)) } : {})
   };
 }
@@ -110,28 +112,40 @@ function computeOrchestration(rawCalls, selectedModel, routes = [], lastStoredSt
 function buildOrchestrationProgress(orchestration, { stepIndex, route, events = [], status } = {}) {
   if (!orchestration?.active) return null;
   const turn = Number.isInteger(stepIndex) && orchestration.latest?.id === `step-${stepIndex}` ? orchestration.latest : null;
-  const entries = events.map((event) => ({
+  const items = events.map((event) => ({
     ...event,
     from: event.kind === 'handoff' ? 'planner' : event.kind === 'report' ? 'executor' : null,
     to: event.kind === 'handoff' ? 'executor' : event.kind === 'report' ? 'planner' : null
   }));
-  const phases = turn?.timeline || [];
-  for (let index = 0; index < phases.length; index++) {
-    const phase = phases[index];
-    const previous = phases[index - 1];
-    const from = previous?.role;
-    const to = phase.role;
-    if (phase.firstStep === null) continue;
-    if (from && from !== to && from !== 'unknown' && to !== 'unknown') {
-      const kind = from === 'planner' ? 'handoff' : 'report';
-      if (events.some((event) => event.kind === kind &&
-          event.stepIndex >= (previous.firstStep ?? stepIndex) && event.stepIndex <= phase.lastStep)) continue;
-      entries.push({ kind: 'switch', from, to, stepIndex: phase.firstStep });
-    } else {
-      entries.push({ kind: 'phase', to, model: phase.model, stepIndex: phase.firstStep });
-    }
+  for (const call of turn?.calls || []) {
+    if (Number.isInteger(call.stepIndex)) items.push({ ...call, kind: 'call' });
   }
-  entries.sort((a, b) => a.stepIndex - b.stepIndex);
+  items.sort((a, b) => a.stepIndex - b.stepIndex);
+  const entries = [];
+  const rounds = { planner: 0, executor: 0, unknown: 0 };
+  let previousRole;
+  let recordedDestination;
+  for (const item of items) {
+    if (item.kind !== 'call') {
+      entries.push(item);
+      if (item.to) recordedDestination = item.to;
+      continue;
+    }
+    const to = item.role;
+    let phase = entries.at(-1);
+    if (phase?.kind !== 'phase' || phase.to !== to || phase.model !== item.model) {
+      const from = previousRole && previousRole !== to && previousRole !== 'unknown' && to !== 'unknown' &&
+        recordedDestination !== to ? previousRole : undefined;
+      phase = { kind: 'phase', from, to, model: item.model, stepIndex: item.stepIndex, number: ++rounds[to],
+        tokens: 0, durationMs: null, calls: [] };
+      entries.push(phase);
+    }
+    phase.calls.push({ tokens: item.tokens, durationMs: item.durationMs });
+    phase.tokens += item.tokens;
+    if (item.durationMs !== null) phase.durationMs = (phase.durationMs ?? 0) + item.durationMs;
+    previousRole = to;
+    recordedDestination = undefined;
+  }
   const roles = turn?.roles ?? (route?.executor ? {
     planner: describe(route.planner, new Map()).label, executor: describe(route.executor, new Map()).label
   } : null);
@@ -140,6 +154,7 @@ function buildOrchestrationProgress(orchestration, { stepIndex, route, events = 
     roles,
     status: entries.length ? status === 'Running' ? 'running' : status === 'Error' ? 'error' : 'recorded' : 'waiting',
     count: entries.length,
+    rounds,
     entries
   };
 }
