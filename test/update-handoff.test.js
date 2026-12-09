@@ -6,7 +6,7 @@ const path = require('node:path');
 const test = require('node:test');
 const { quitAndInstall } = require('../src/platforms/windows/update');
 const { quitAndInstall: quitAndInstallMac } = require('../src/platforms/macos/update');
-const { completeUpdate } = require('../scripts/update-worker');
+const { completeUpdate, waitForWindowsExit } = require('../scripts/update-worker');
 
 class NsisUpdater {
   installerPath = path.resolve('Antigravity-x64.exe');
@@ -94,7 +94,16 @@ test('the helper waits for the official installer before touching the new archiv
   const result = completeUpdate(plan, {
     awaitExit: async () => { order.push('quit'); return true; },
     install: () => { order.push('install'); return install; },
-    awaitClosed: async () => true,
+    awaitClosed: () => {
+      let attempts = 0;
+      return waitForWindowsExit(() => {
+        if (++attempts === 1) throw Object.assign(new Error('Process query timed out'), { code: 'ETIMEDOUT' });
+        return true;
+      }, (check) => {
+        assert.equal(check(), false);
+        return check();
+      });
+    },
     check: () => { order.push('check'); return { hostVersion: plan.toVersion }; },
     repair: () => { order.push('repair'); return { repaired: true }; },
     launch: async (_, updated) => { assert.equal(updated, true); order.push('launch'); }

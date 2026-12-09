@@ -52,6 +52,9 @@ const tools = [
         theme: { enum: themes },
         language: { enum: ['zh-CN', 'en'] },
         showOrchestrationProgress: { type: 'boolean' },
+        showComposerSession: { type: 'boolean' },
+        showComposerContext: { type: 'boolean' },
+        showComposerAgents: { type: 'boolean' },
         opacity: { type: 'integer', minimum: 35, maximum: 100 },
         blurStrength: { type: 'integer', minimum: 0, maximum: 100 }
       }

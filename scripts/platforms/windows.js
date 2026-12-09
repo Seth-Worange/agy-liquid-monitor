@@ -15,14 +15,14 @@ function detectTarget() {
   return dirs.map((dir) => path.join(dir, 'resources', 'app.asar')).find(fs.existsSync);
 }
 
-function isStopped(target) {
+function isStopped() {
   const powershell = path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const code = '$ErrorActionPreference = "Stop"; Get-CimInstance Win32_Process -Filter "Name = \'Antigravity.exe\'" | ' +
-    'ForEach-Object { if ($_.ExecutablePath) { $_.ExecutablePath } else { "UNKNOWN" } }';
-  const rows = execFileSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', code],
-    { encoding: 'utf8', windowsHide: true, timeout: 5000 }).trim().split(/\r?\n/);
-  const exe = fs.realpathSync(executable(target)).toLowerCase();
-  return !rows.some((row) => row === 'UNKNOWN' || row.trim().toLowerCase() === exe);
+  // Query the local process table without waiting for the Windows management service.
+  const code = '$ErrorActionPreference = "Stop"; [Diagnostics.Process]::GetProcessesByName("Antigravity").Length';
+  const count = execFileSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', code],
+    { encoding: 'utf8', windowsHide: true, timeout: 5000 }).trim();
+  if (!/^\d+$/.test(count)) throw new Error('无法确认 Antigravity 进程状态。');
+  return Number(count) === 0;
 }
 
 const updateCall = /^([ \t]*)electron_updater_1\.autoUpdater\.quitAndInstall\(isSilent, true\);(?=\r?\n[ \t]+launched = Boolean\(updater\.quitAndInstallCalled\);)/gm;

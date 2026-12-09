@@ -70,7 +70,7 @@ The context trend marks model changes and measurements before and after compacti
 ## Features
 
 - **Title bar** shows remaining 5-hour and 7-day quota and today's token count. It checks every 12 seconds while the window is visible and again when you return to it.
-- **Chat composer** shows session tokens, turns, model calls, cache hit rate, time to first token, and output speed.
+- **Session details** in the composer status bar and sidebar show tokens, turns, model calls, cache hit rate, time to first token, and output speed.
 - **Context panel** shows context usage over time, compaction measurements, model changes, and estimated usage by category, including system prompts, rules, MCP tools, and messages.
 - **Subagent panel** shows status, model, and context usage for each subagent.
 - **Orchestrator** opens the latest turn in session details by default. Use the sidebar to browse recorded turns and see their planner and executor, token usage, call sequence, and model time. Conversations with multiple turns also show cumulative usage. Calls with an ambiguous role are listed separately.
@@ -85,6 +85,8 @@ Open **Appearance Settings** from the title bar or the top right of the dashboar
 Choose **English** or **Simplified Chinese** under **Language**. The title bar, in-chat orchestration card, and sidebar share this setting. Conversation titles and recorded handoffs keep their original wording.
 
 **Show orchestration progress** is on by default. Selecting Orchestrator opens the in-chat timeline with numbered planning and execution phases. Expand a phase for individual calls, tokens, and model time. Turn the setting off to hide the card.
+
+Under **Composer status bar**, toggle Session, Context, and Subagents separately. Session and Subagents appear by default. Context is off by default to avoid duplicating Antigravity's usage indicator, and you can enable it at any time.
 
 Language, theme, and session selectors use rounded controls. Settings are stored locally and preserved when you upgrade.
 

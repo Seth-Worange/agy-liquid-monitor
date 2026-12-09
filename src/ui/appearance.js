@@ -1,6 +1,12 @@
 function createAppearance(onChange, save) {
   const key = 'agy-liquid-monitor.appearance.v1';
-  const defaults = { theme: 'auto', opacity: 58, blurStrength: 40, language: 'zh-CN', showOrchestrationProgress: true };
+  const composerItems = {
+    session: { setting: 'showComposerSession', label: '会话' },
+    context: { setting: 'showComposerContext', label: '上下文' },
+    agents: { setting: 'showComposerAgents', label: '子代理' }
+  };
+  const defaults = { theme: 'auto', opacity: 58, blurStrength: 40, language: 'zh-CN',
+    showOrchestrationProgress: true, showComposerSession: true, showComposerContext: false, showComposerAgents: true };
   const themes = { auto: '跟随 Antigravity', light: '白天', dark: '黑夜', pink: '粉色', green: '绿色' };
   const bounded = (value, min, max, fallback) =>
     Number.isFinite(value) ? Math.round(Math.max(min, Math.min(max, value))) : fallback;
@@ -17,6 +23,9 @@ function createAppearance(onChange, save) {
       theme: Object.hasOwn(themes, saved.theme) ? saved.theme : defaults.theme,
       language: saved.language === 'en' ? 'en' : defaults.language,
       showOrchestrationProgress: saved.showOrchestrationProgress !== false,
+      showComposerSession: saved.showComposerSession !== false,
+      showComposerContext: saved.showComposerContext === true,
+      showComposerAgents: saved.showComposerAgents !== false,
       opacity: bounded(saved.opacity, 35, 100, defaults.opacity),
       blurStrength: bounded(saved.blurStrength ?? (Number.isFinite(saved.blur) ? saved.blur * 2.5 : null),
         0, 100, defaults.blurStrength)
@@ -49,6 +58,13 @@ function createAppearance(onChange, save) {
     <label class="appearance-row"><span data-i18n="显示编排过程"></span>
       <input class="appearance-switch" name="showOrchestrationProgress" type="checkbox" role="switch">
     </label>
+    <fieldset class="appearance-status-items">
+      <legend data-i18n="聊天框状态栏"></legend>
+      ${Object.values(composerItems).map(({ setting, label }) => `
+        <label class="appearance-row"><span data-i18n="${label}"></span>
+          <input class="appearance-switch" name="${setting}" type="checkbox" role="switch">
+        </label>`).join('')}
+    </fieldset>
     <button class="subtle-button appearance-reset" type="button" data-i18n="恢复默认"></button>
     <p class="note appearance-status" role="status" hidden></p>
   </div>`;
@@ -118,7 +134,7 @@ function createAppearance(onChange, save) {
   function bind(root) {
     const theme = root.querySelector('.appearance-theme');
     const language = root.querySelector('[name="language"]');
-    const progress = root.querySelector('[name="showOrchestrationProgress"]');
+    const switches = root.querySelectorAll('.appearance-switch');
     const radios = theme.querySelectorAll('[name="theme"]');
     const opacity = root.querySelector('[name="opacity"]');
     const blur = root.querySelector('[name="blur"]');
@@ -131,7 +147,7 @@ function createAppearance(onChange, save) {
         renderedLanguage = settings.language;
       }
       language.value = settings.language;
-      progress.checked = settings.showOrchestrationProgress;
+      for (const control of switches) control.checked = settings[control.name];
       theme.querySelector('[data-current-theme]').textContent = t(themes[settings.theme]);
       for (const radio of radios) radio.checked = radio.value === settings.theme;
       opacity.value = 100 - settings.opacity;
@@ -144,11 +160,13 @@ function createAppearance(onChange, save) {
       update();
       commit();
     });
-    progress.addEventListener('change', () => {
-      settings.showOrchestrationProgress = progress.checked;
-      update();
-      commit();
-    });
+    for (const control of switches) {
+      control.addEventListener('change', () => {
+        settings[control.name] = control.checked;
+        update();
+        commit();
+      });
+    }
     theme.addEventListener('change', (event) => {
       settings.theme = event.target.value;
       update();
@@ -177,5 +195,6 @@ function createAppearance(onChange, save) {
     return true;
   }
   return { apply, bind, checkpoint, closeThemeMenu, receive, icon, markup, t, get language() { return settings.language; },
-    get showOrchestrationProgress() { return settings.showOrchestrationProgress; } };
+    get showOrchestrationProgress() { return settings.showOrchestrationProgress; },
+    showsComposerItem(key) { return settings[composerItems[key].setting]; } };
 }

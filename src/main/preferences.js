@@ -10,17 +10,21 @@ const base = process.platform === 'win32' ? process.env.LOCALAPPDATA || os.homed
   : path.join(os.homedir(), 'Library', 'Application Support');
 const directory = path.join(base, 'AGY Liquid Monitor');
 const file = path.join(directory, 'appearance.json');
+const booleanSettings = ['showOrchestrationProgress', 'showComposerSession', 'showComposerContext', 'showComposerAgents'];
 
 function validate(settings) {
-  const { theme, opacity, blurStrength, language, showOrchestrationProgress } = settings || {};
+  const { theme, opacity, blurStrength, language } = settings || {};
   if (!themes.includes(theme) || !Number.isInteger(opacity) || opacity < 35 || opacity > 100 ||
     !Number.isInteger(blurStrength) || blurStrength < 0 || blurStrength > 100 ||
     (language !== undefined && !['zh-CN', 'en'].includes(language)) ||
-    (showOrchestrationProgress !== undefined && typeof showOrchestrationProgress !== 'boolean')) {
+    booleanSettings.some((key) => settings[key] !== undefined && typeof settings[key] !== 'boolean')) {
     throw new Error('无效的外观设置。');
   }
-  return { theme, opacity, blurStrength, ...(language === undefined ? {} : { language }),
-    ...(showOrchestrationProgress === undefined ? {} : { showOrchestrationProgress }) };
+  const appearance = { theme, opacity, blurStrength, ...(language === undefined ? {} : { language }) };
+  for (const key of booleanSettings) {
+    if (settings[key] !== undefined) appearance[key] = settings[key];
+  }
+  return appearance;
 }
 
 function readAppearance() {

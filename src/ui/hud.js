@@ -46,15 +46,15 @@ function mountLiquidMonitor(api, stylesheet, geminiFont) {
 
   function makeBar(kind, sections) {
     const bar = host({ 'data-hud-bar': kind, 'data-agy-liquid': '' });
-    bar.sections = sections;
     bar.id = null;
     bar.root.innerHTML = `<div class="status-bar" role="group" data-i18n-label="${kind === 'top' ? 'Antigravity 用量' : '当前会话监控'}">${sections.map((key, index) =>
       `${kind === 'top' && index ? '<span class="status-divider" aria-hidden="true"></span>' : ''}
       <button class="status-button" type="button" data-section="${key}" aria-haspopup="dialog"
         aria-expanded="false"></button>`).join('')}</div>`;
+    bar.buttons = [...bar.root.querySelectorAll('[data-section]')];
     bar.root.addEventListener('click', (event) => {
       const button = event.target.closest('[data-section]');
-      if (!button || button.getAttribute('aria-disabled') === 'true') return;
+      if (!button || button.hidden || button.getAttribute('aria-disabled') === 'true') return;
       const { section } = button.dataset;
       if (open?.button === button) closePanel();
       else openPanel(bar, button, section);
@@ -165,8 +165,9 @@ function mountLiquidMonitor(api, stylesheet, geminiFont) {
       agents: [icon('agents'), t('子代理'), agents?.totalCount ? `${agents.runningCount}/${agents.totalCount}` : panel ? '0' : '—'],
       usage: [icon('usage'), t('今日'), views.tokens(result?.usage.today.totalTokens)]
     };
-    for (const key of bar.sections) {
-      const button = bar.root.querySelector(`[data-section="${key}"]`);
+    for (const button of bar.buttons) {
+      if (button.hidden) continue;
+      const key = button.dataset.section;
       button.title = t(labels[key]);
       if (key === 'appearance') {
         button.setAttribute('aria-label', button.title);
@@ -262,7 +263,12 @@ function mountLiquidMonitor(api, stylesheet, geminiFont) {
       const stacked = width < 600 && box?.parentElement;
       bar.el.toggleAttribute('data-stacked', Boolean(stacked));
       bar.el.toggleAttribute('data-compact', width < 355);
-      if (stacked) {
+      for (const button of bar.buttons) {
+        button.hidden = !appearance.showsComposerItem(button.dataset.section);
+      }
+      if (bar.buttons.every((button) => button.hidden)) {
+        bar.el.remove();
+      } else if (stacked) {
         if (box.nextElementSibling !== bar.el) box.after(bar.el);
       } else {
         const parent = footer || trigger.parentElement;
@@ -290,7 +296,7 @@ function mountLiquidMonitor(api, stylesheet, geminiFont) {
       }
     });
     applyAppearance();
-    if (open && (!open.button.isConnected || open.bar.id !== open.id)) closePanel(false);
+    if (open && (!open.button.isConnected || open.button.hidden || open.bar.id !== open.id)) closePanel(false);
     reposition();
     const nextIds = [...new Set(active)].slice(0, 4);
     if (hadProgress !== [...composerBars.values()].some((bar) => bar.showProgress) ||

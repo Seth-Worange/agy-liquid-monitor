@@ -18,6 +18,17 @@ async function waitFor(predicate, timeout = 15000) {
   return false;
 }
 
+function waitForWindowsExit(check, wait = waitFor) {
+  return wait(() => {
+    try {
+      return check();
+    } catch (error) {
+      if (error.code === 'ETIMEDOUT') return false;
+      throw error;
+    }
+  }, 25000);
+}
+
 function exited(pid) {
   try {
     process.kill(pid, 0);
@@ -97,7 +108,7 @@ async function main(plan) {
     report = await completeUpdate(plan, {
       awaitExit: (pid) => waitFor(() => exited(pid)),
       install: mac ? () => waitForMacUpdate(plan) : runInstaller,
-      awaitClosed: (target) => waitFor(() => isStopped(target)),
+      awaitClosed: (target) => mac ? waitFor(() => isStopped(target)) : waitForWindowsExit(() => isStopped(target)),
       check: (target) => cli(['check', '--target', target]),
       repair: (target) => {
         const result = cli(['repair', '--target', target]);
@@ -119,7 +130,9 @@ async function main(plan) {
           }
         } else {
           const exe = windows.executable(target);
-          if (fs.existsSync(exe) && isStopped(target)) await reopen(exe, updated ? ['--updated'] : [], path.dirname(exe));
+          if (fs.existsSync(exe) && await waitForWindowsExit(() => isStopped(target))) {
+            await reopen(exe, updated ? ['--updated'] : [], path.dirname(exe));
+          }
         }
       }
     });
@@ -142,4 +155,4 @@ if (require.main === module) {
   main(JSON.parse(process.argv[2])).catch((error) => console.error(error.message));
 }
 
-module.exports = { completeUpdate };
+module.exports = { completeUpdate, waitForWindowsExit };

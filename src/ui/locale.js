@@ -45,6 +45,7 @@ const monitorEnglish = {
   '当前会话监控': 'Current session monitor',
   '编排进度': 'Orchestration progress',
   '显示编排过程': 'Show orchestration progress',
+  '聊天框状态栏': 'Composer status bar',
   '{0} 次规划': ['{0} planning phase', '{0} planning phases'],
   '{0} 次执行': ['{0} execution phase', '{0} execution phases'],
   '{0} 个阶段角色未区分': ['{0} phase with unknown role', '{0} phases with unknown roles'],

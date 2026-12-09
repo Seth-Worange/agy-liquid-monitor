@@ -123,6 +123,7 @@
   line-height: 1.15;
   font-size: 11px;
 }
+.status-button[hidden] { display: none; }
 .status-button strong, .status-button .readout {
   color: var(--ink);
   font-weight: 550;
